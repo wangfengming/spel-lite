@@ -37,9 +37,8 @@ export const handlers = {
     } as UnaryExpressionNode);
   },
   binaryOp(this: Parser, token: Token) {
-    const operator = (token as BinaryOpToken).value;
-    const priority = this._grammar.binaryOps[operator].priority || 0;
-    this._priority(priority, operator);
+    const binaryOp = this._grammar.binaryOps[(token as BinaryOpToken).value];
+    this._priority(binaryOp.priority, binaryOp.rtl);
     this._placeBeforeCursor({
       type: 'BinaryExpression',
       operator: token.value,
@@ -66,7 +65,7 @@ export const handlers = {
     this._cursor = this._tree;
   },
   transform(this: Parser, token: Token) {
-    this._priority(PIPE_PRIORITY, '|');
+    this._priority(PIPE_PRIORITY);
     const name = (token as IdentifierToken).value;
     this._placeBeforeCursor({
       type: 'FunctionCall',
@@ -107,7 +106,7 @@ export const subHandlers = {
     this._placeAtCursor(ast);
   },
   index(this: Parser, ast: AstNode) {
-    this._priority(INDEX_PRIORITY, '[]');
+    this._priority(INDEX_PRIORITY);
     this._placeBeforeCursor({
       type: 'IndexExpression',
       left: this._cursor!,
