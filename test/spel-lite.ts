@@ -1,10 +1,10 @@
 import { expect } from 'chai';
-import Djel from '../src';
+import SpelLite from '../src';
 
-describe('Djel', () => {
-  let djel: ReturnType<typeof Djel>;
+describe('SpelLite', () => {
+  let djel: ReturnType<typeof SpelLite>;
   beforeEach(() => {
-    djel = Djel();
+    djel = SpelLite();
   });
 
   it('should evaluate', () => {
