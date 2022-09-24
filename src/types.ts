@@ -4,13 +4,12 @@ export interface SymbolGrammar {
   type:
     | 'openBracket'
     | 'closeBracket'
-    | 'pipe'
     | 'openCurly'
     | 'closeCurly'
-    | 'colon'
-    | 'comma'
     | 'openParen'
     | 'closeParen'
+    | 'colon'
+    | 'comma'
     | 'question';
 }
 
@@ -37,91 +36,54 @@ export interface Grammar {
   symbols: Record<string, SymbolGrammar>;
   unaryOps: Record<string, UnaryOpGrammar>;
   binaryOps: Record<string, BinaryOpGrammar | DelayBinaryOpGrammar>;
-  transforms: Record<string, Function>;
 }
 
 export type TokenType =
   | 'openBracket'
   | 'closeBracket'
-  | 'pipe'
   | 'openCurly'
   | 'closeCurly'
-  | 'colon'
-  | 'comma'
   | 'openParen'
   | 'closeParen'
+  | 'colon'
+  | 'comma'
   | 'question'
   | 'binaryOp'
   | 'unaryOp'
   | 'identifier'
   | 'literal';
 
-export interface LiteralToken {
-  type: 'literal';
-  value: string | boolean | number;
-  raw: string;
-}
-
-export interface IdentifierToken {
-  type: 'identifier';
-  value: string;
-  raw: string;
-}
-
-export interface BinaryOpToken {
-  type: 'binaryOp';
-  value: string;
-  raw: string;
-}
-
-export interface UnaryOpToken {
-  type: 'unaryOp';
-  value: string;
-  raw: string;
-}
-
-export interface SymbolToken {
+export interface Token {
   type: TokenType;
   value: string;
   raw: string;
+  literal?: string | number | boolean;
 }
-
-export type Token =
-  | LiteralToken
-  | IdentifierToken
-  | BinaryOpToken
-  | UnaryOpToken
-  | SymbolToken;
 
 export type AstNode =
   | LiteralNode
   | IdentifierNode
-  | UnaryExpressionNode
-  | BinaryExpressionNode
-  | IndexExpressionNode
-  | ArrayLiteralNode
-  | InlineCollectionNode
-  | ConditionalExpressionNode
-  | FunctionCallNode
-  | LambdaNode;
+  | UnaryNode
+  | BinaryNode
+  | MemberNode
+  | CollectionNode
+  | ConditionalNode
+  | FunctionCallNode;
 
 interface AstNodeBase {
   type: AstNodeType;
   _parent?: AstNode;
-  _lambda?: boolean;
 }
 
 export type AstNodeType =
   | 'Literal'
   | 'Identifier'
-  | 'BinaryExpression'
-  | 'UnaryExpression'
-  | 'IndexExpression'
+  | 'Binary'
+  | 'Unary'
+  | 'Member'
   | 'Collection'
-  | 'ArrayLiteral'
-  | 'ConditionalExpression'
-  | 'FunctionCall'
-  | 'Lambda'
+  | 'Conditional'
+  | 'FunctionCall';
 
 export interface LiteralNode extends AstNodeBase {
   type: 'Literal';
@@ -133,39 +95,34 @@ export interface IdentifierNode extends AstNodeBase {
   value: string;
 }
 
-export interface BinaryExpressionNode extends AstNodeBase {
-  type: 'BinaryExpression';
+export interface BinaryNode extends AstNodeBase {
+  type: 'Binary';
   operator: string;
   left: AstNode;
   right: AstNode;
 }
 
-export interface UnaryExpressionNode extends AstNodeBase {
-  type: 'UnaryExpression';
+export interface UnaryNode extends AstNodeBase {
+  type: 'Unary';
   operator: string;
   right: AstNode;
 }
 
-export interface IndexExpressionNode extends AstNodeBase {
-  type: 'IndexExpression';
+export interface MemberNode extends AstNodeBase {
+  type: 'Member';
   left: AstNode;
   right: AstNode;
 }
 
-export interface InlineCollectionNode extends AstNodeBase {
+export interface CollectionNode extends AstNodeBase {
   type: 'Collection';
   cType: 'Map' | 'List';
   empty?: boolean;
   entries: { key?: string; value: AstNode }[];
 }
 
-export interface ArrayLiteralNode extends AstNodeBase {
-  type: 'ArrayLiteral';
-  value: AstNode[];
-}
-
-export interface ConditionalExpressionNode extends AstNodeBase {
-  type: 'ConditionalExpression';
+export interface ConditionalNode extends AstNodeBase {
+  type: 'Conditional';
   test: AstNode;
   consequent: AstNode;
   alternate: AstNode;
@@ -173,27 +130,17 @@ export interface ConditionalExpressionNode extends AstNodeBase {
 
 export interface FunctionCallNode extends AstNodeBase {
   type: 'FunctionCall';
-  name?: string;
-  expr?: AstNode;
+  func: AstNode;
   args: AstNode[];
-}
-
-export interface LambdaNode extends AstNodeBase {
-  type: 'Lambda';
-  expr: AstNode;
 }
 
 export type StateType =
   | 'expectOperand'
   | 'expectBinOp'
-  | 'index'
-  | 'expectTransform'
-  | 'postTransform'
-  | 'exprTransform'
-  | 'subExpression'
+  | 'member'
+  | 'subExp'
   | 'argVal'
   | 'collectionVal'
-  | 'arrayVal'
   | 'ternaryMid'
   | 'ternaryEnd'
   | 'complete';

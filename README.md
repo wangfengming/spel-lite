@@ -1,21 +1,10 @@
 # SpelLite
 
-简单的表达式解析，简版 [Spel]()
+简单的表达式解析，简版 [SpEL](https://docs.spring.io/spring-framework/docs/current/reference/html/core.html#expressions)
 
 > SpelLite is a fork of [Jexl](https://github.com/TomFrost/Jexl).
 
-## Quick start
-
-```javascript
-```
-
-## Installation
-
-```bash
-yarn add spel-lite
-```
-
-## Usage
+## 快速开始
 
 ```javascript
 import Spel from 'spel-lite';
@@ -28,234 +17,200 @@ const exp = spel.compile('1+x');
 exp.evalute({ x: 2 });
 ```
 
-## All the details
+调用方式是 `spel.evalute(表达式, 变量上下文)` 或 `spel.compile(表达式).evalute(变量上下文)`
 
-### Unary Operators
-
-| Operation      | Symbol |
-|----------------|:------:|
-| Negate         |  `!`   |
-| Unary plus     |  `+`   |
-| Unary negation |  `-`   |
-
-### Binary Operators
-
-| Operation                  |    Symbol    |
-|----------------------------|:------------:|
-| Add, Concat Strings/Arrays |     `+`      |
-| Subtract                   |     `-`      |
-| Multiply                   |     `*`      |
-| Divide                     |     `/`      |
-| Divide and floor           |     `//`     |
-| Modulus                    |     `%`      |
-| Power of                   |     `^`      |
-| Logical AND                |     `&&`     |
-| Logical OR                 | &#124;&#124; |
-
-#### Concat Arrays use `+`
-
-| Expression    | Result      |
-|---------------|-------------|
-| `[1,2]+[3,4]` | `[1,2,3,4]` |
-
-### Comparisons
-
-| Comparison                 | Symbol |
-|----------------------------|:------:|
-| Equal                      |  `==`  |
-| Not equal                  |  `!=`  |
-| Greater than               |  `>`   |
-| Greater than or equal      |  `>=`  |
-| Less than                  |  `<`   |
-| Less than or equal         |  `<=`  |
-| Element in array or string |  `in`  |
-
-#### A note about `in`:
-
-The `in` operator can be used to check for a substring:
-`"Cad" in "Ron Cadillac"`, and it can be used to check for an array element:
-`"coarse" in ['fine', 'medium', 'coarse']`.
-
-However, the `===` operator is used
-behind-the-scenes to search arrays, so it should not be used with arrays of
-objects.
-The following expression returns false: `{a: 'b'} in [{a: 'b'}]`.
-
-### Ternary operator
-
-Conditional expressions check to see if the first segment evaluates to a truthy
-value. If so, the consequent segment is evaluated. Otherwise, the alternate
-is. If the consequent section is missing, the test result itself will be used
-instead.
-
-| Expression                          | Result     |
-|-------------------------------------|------------|
-| `"" ? "Full" : "Empty"`             | `"Empty"`  |
-| `"foo" in "foobar" ? "Yes" : "No"`  | `"Yes"`    |
-| `{agent: "Archer"}.agent ?: "Kane"` | `"Archer"` |
-
-### Native Types
-
-| Type     |              Examples              |
-|----------|:----------------------------------:|
-| Booleans |          `true`, `false`           |
-| Strings  | `"Hello \"user\""`, `'Hey there!'` |
-| Numerics |    `6`, `-7.2`, `5`, `-3.14159`    |
-| Objects  |        `{hello: "world!"} `        |
-| Arrays   |       `['hello', 'world!']`        |
-
-### Groups
-
-Parentheses work just how you'd expect them to:
-
-| Expression                          | Result |
-|-------------------------------------|:-------|
-| `(83 + 1) / 2`                      | `42`   |
-| 1 < 3 && (4 > 2 &#124;&#124; 2 > 4) | `true` |
-
-### Identifiers
-
-Access variables in the context object by just typing their name. Objects can
-be traversed with dot notation, or by using brackets to traverse to a dynamic
-property name.
-
-Example context:
+## 示例
 
 ```javascript
-{
-  name: {
-    first: "Malory",
-    last: "Archer"
+const Spel = require('./lib').default;
+const spel = Spel();
+
+const variables = {
+  name: { first: 'AAA', last: 'aaa' },
+  assoc: [
+    { first: 'BBB', last: 'bbb' },
+    { first: 'CCC', last: 'ccc' },
+    { first: 'DDD', last: 'ddd' },
+  ],
+  age: 36,
+};
+
+let res;
+
+// 运算
+res = spel.evaluate('age * (3 - 1)', variables);
+console.log(res); // Output: 72
+
+// 拼接
+res = spel.evaluate('name.first + " " + name["la" + "st"]', variables);
+console.log(res); // Output: AAA aaa
+
+// 计算
+res = spel.evaluate('assoc[0].first == "BBB" && assoc[1].first == "CCC"', variables);
+console.log(res); // Output: true
+
+// 三元表达式
+res = spel.evaluate('age > 62 ? "retired" : "working"', variables);
+console.log(res); // Output: working
+
+// 新增三元表达式：字符串忽略大小写比较
+spel.addBinaryOps({
+  '_=': {
+    priority: 30,
+    fn: (left, right) => left.toLowerCase() === right.toLowerCase(),
   },
-  exes: [
-    "Nikolai Jakov",
-    "Len Trexler",
-    "Burt Reynolds"
-  ],
-  lastEx: 2
-}
-```
-
-| Expression          | Result            |
-|---------------------|-------------------|
-| `name.first`        | `"Malory"`        |
-| `name["first"]`     | `"Malory"`        |
-| `name['la' + 'st']` | `"Archer"`        |
-| `exes[2]`           | `"Burt Reynolds"` |
-| `exes[lastEx - 1]`  | `"Len Trexler"`   |
-| `exes[-1]`          | `"Burt Reynolds"` |
-| `exes[-2]`          | `"Len Trexler"`   |
-
-#### A note about array index:
-
-You can use a negative number to index an array in the end side.
-
-### Transform
-
-The power of `Djel` is in transforming data.
-Transform functions take one or more arguments: The value to be transformed,
-followed by anything else passed to it in the expression.
-
-Add them with `djel.addTransforms`.
-
-```javascript
-djel.addTransforms({
-  split: (var, char) => val.split(char),
-  lower: (val) => val.toLowerCase(),
 });
+res = spel.evaluate('"HELLO" _= "Hello"');
+console.log(res); // Output: true
 ```
 
-| Expression                                 | Result                  |
-|--------------------------------------------|-------------------------|
-| "Pam Poovey"&#124;lower&#124;split(' ')[1] | `"poovey"`              |
-| "password==guest"&#124;split('=' + '=')    | `['password', 'guest']` |
+## 安装
 
-#### A function in Context can be a Transform
+```bash
+yarn add spel-lite
+```
 
-Example context:
+## 参考
+
+> 注意：
+>
+> - 文档中标记 **spel-lite 不支持** 的表示 spel 有的功能而 spel-lite 没有的功能。
+> - 文档中标记 **spel-lite 额外支持** 的表示 spel-lite 有的功能而 spel 没有的功能，为保证互通性，请不要使用。
+
+### 常量表达式 Literal
+
+支持 `string` `number` `boolean` 常量。
+
+- **spel-lite 不支持**，科学计数法数字。
+- **spel-lite 不支持**，十六进制。
+- **没有** `null`/`undefined`, 但是可以在表达式中写 `null`/`undefined`，会视为未定义的变量，结果为 `undefined`。
+
+### 属性访问 Properties and Indexers
+
+支持形如 `a.b.c` `a['b'].c` `a.b[0][1]` 等等。
+
+- **spel-lite 额外支持**，`a[-1]` 表示 `a[a.length - 1]`。
+- **spel-lite 额外支持**，`null['x']`/`null[1]` 等方式调用不会报错，而是返回 `undefined`。
+
+### 安全属性访问 Safe Navigation Operator
+
+`?.` 可以在访问变量时，避免 `NullPointerException`。
+
+> **注意**，spel 中的 `?.` 不等同于 js 的可选链。`a?.b.c` 中如果 `a` 为 `null`，
+> 在 js 上返回 `undefined`，但是在 spel 上会抛出 `NullPointerException`
+> ，需要写成 `a?.b?.c`。同时 spel 不支持 `?.()` `?.[]` 这两种语法。
+
+### 内联列表 Inline Lists
+
+使用 `{}` 可以定义数组。如 `{1,2,3,4}` 计算结果为 `[1,2,3,4]`。`{}` 为空数组 `[]`。
+
+> (奇葩的 spel 语法 😒，不用 `[]` 表示数组)
+
+- **spel-lite 不支持**，spel 的内联列表在表达式都是常量时会复用对象。spel-lite 没有做这个优化。
+
+### 内联对象 Inline Maps
+
+使用 `{key: value}` 可以定义对象。如 `{name:'Nikola',dob:'10-July-1856'}`。`{:}` 为空对象 `{}`。
+
+- **spel-lite 不支持**，spel 的内联对象在表达式都是常量时会复用对象。spel-lite 没有做这个优化。
+- **注意**，`{}` 表示空数组 `[]` 而不是空对象 `{}`；因此空对象需要用 `{:}`。(奇葩的 spel 语法 😒)
+
+### 方法调用 Methods
+
+支持方法调用，如：
 
 ```javascript
-{
-  data: 'Pam Poovey',
-  lower: (val) => val.toLowerCase(),
+const context = {
+  repeat: (s, n) => s.repeat(n),
 }
+spel.evaluate('repeat("a", 10)', context);
+// => 'aaaaaaaaaa'
 ```
 
-| Expression        | Result         |
-|-------------------|----------------|
-| data&#124;(lower) | `"pam poovey"` |
+- 需要注意，方法需要定义在 `变量上下文` 中。
 
-Note that you should add a pair of parentheses.
+- 为保证互通性，不要调用宿主语言中的属性，
+  如表达式 `'a'.repeat(10)` 中 `repeat` 在 js 中属于字符串的方法，因此在 spel-lite 中可以符合预期调用；
+  而在低版本 java 中不存在 `repeat` 方法，因此在 spel 中调用将抛出异常。
 
-### Lambda
+### 操作符
 
-You can define a `Lambda` in a `Transform`. A `Lambda` can either be a `Transform` or be a `Transform` argument.
+#### 一元操作符
 
-In a `Lambda` expression, `@` or `@0` means the first argument of the function call.
-And `@1` to `@9` means the second to tenth argument.
+| 操作符 | 符号  |
+|-----|:---:|
+| 取反  | `!` |
+| `+` | `+` |
+| `-  | `-` |
 
-Example:
+#### 二元操作符
 
-```
-@.x + @1
-```
+| 操作符          |      符号      |
+|--------------|:------------:|
+| 加，拼接字符串、拼接数组 |     `+`      |
+| 减            |     `-`      |
+| 乘            |     `*`      |
+| 除            |     `/`      |
+| 整除           |     `//`     |
+| 取模           |     `%`      |
+| 指数           |     `^`      |
+| 逻辑与          |     `&&`     |
+| 逻辑或          | &#124;&#124; |
 
-means
+- **spel-lite 额外支持**，`+` 支持数组拼接，如 `{1,2}+{3,4}` 结果为 `[1,2,3,4]`。
 
-```javascript
-(...args) => args[0].x + args[1]
-```
+#### 比较
 
-Note that `Lambda` can only define as a `Transform` or a `Transform` argument. And `Lambda` cannot nest.
+| 操作符        |  符号  |
+|------------|:----:|
+| 相等         | `==` |
+| 不等         | `!=` |
+| 大于         | `>`  |
+| 大于等于       | `>=` |
+| 小于         | `<`  |
+| 小于等于       | `<=` |
+| 判断元组是否在数组中 | `in` |
 
-#### A `Lambda` as a `Transform` argument
+- **注意**，使用 `==`，`!=` 时，`null` `undefined` 认为是相等，其他情况相当于使用 `===` `!==`。
+- **spel-lite 额外支持**，`in` 操作符，相当于 `includes`。
 
-Example context:
+#### 三元表达式
 
-```javascript
-{
-  users: [
-    { age: 18, name: "Nikolai Jakov" },
-    { age: 17, name: "Len Trexler" },
-    { age: 19, name: "Burt Reynolds" },
-  ],
-}
-```
+如 `a ? b : c`。同时 `a ?: b` 相当于 js 的 `a || b`。
 
-```javascript
-djel.addTransforms({
-  filter: (arr, by) => arr.filter(by),
-  map: (arr, by) => arr.map(by),
-  sum: (arr, by) => arr.reduce((s, i) => s + (by(i) || 0), 0),
-});
-```
+### 变量上下文 Variables
 
-| Expression                         | Result                               |
-|------------------------------------|--------------------------------------|
-| users&#124;filter(@.age<18)        | `[{ age: 17, name: "Len Trexler" }]` |
-| users&#124;map(@.age)              | `[18,17,19]`                         |
-| users&#124;sum(@.age)/users.length | `18`                                 |
+您可以使用 `variableName` 语法来引用表达式中的变量。
 
-### A `Lambda` as a `Transform`
+### **不支持** 的功能点
 
-| Expression            | Result   |
-|-----------------------|----------|
-| (1+2+3)&#124;({x:@}}) | `{x: 6}` |
+- 科学计数法数字。
+- 十六进制。
+- `null`。spel-lite 将任何未定义的变量视为 `undefined`，同时如果 **变量上下文** 中给的值就是 `null` 计算结果也可以是 `null`。
+- Inline List / Inline Map 如果内容是固定的字面值常量组件，则会优化为常量，而不会每次新建。但是 spel-lite 没有做这个优化。
+- 数组构造 Array Construction。如 `new int[]{1,2,3}`。
+- `instanceof` `matches`。
+- 赋值运算符 `=`。spel-lite 是只读的。
+- 类型 Types。如 `T(java.util.Date)`。
+- 构造函数 Constructors。如 `new org.spring.samples.spel.inventor.Inventor('Albert Einstein', 'German')`。
+- Bean References。如 `@something`。
+- Expression templating。如 `number is #{value}`。
 
-### Context
+### **额外支持** 的功能点
 
-Variable contexts are straightforward Javascript objects that can be accessed
-in the expression.
+- `a[-1]` 表示 `a[a.length - 1]`。
+- `null['x']`/`null[1]` 等方式调用不会报错，而是返回 `undefined`
+- `+` 支持数组拼接，如 `{1,2}+{3,4}` 结果为 `[1,2,3,4]`。
+- `in` 操作符，相当于 `includes`。
+
+TODO：Collection Selection / Collection Projection / 变量用 #
 
 ### API
 
-#### Djel
-
-A reference to the `Djel`. To maintain separate instances of `Djel`
-with each maintaining its own set of transforms, simply re-instantiate with
+#### Spel
 
 ```javascript
-const djel = Djel()
+const spel = Spel()
 ```
 
 #### evaluate
@@ -264,8 +219,6 @@ const djel = Djel()
 evaluate: (exp: string, context?: any) => any
 ```
 
-Evaluates an expression. The context are optional.
-
 #### compile
 
 ```typescript
@@ -273,10 +226,6 @@ compile: (exp: string) => {
   evaluate: (context?: any) => any;
 }
 ```
-
-Compile an expression. The returned object can
-then be evaluated multiple times with different contexts,
-without generating any additional string processing overhead.
 
 #### addBinaryOps
 
@@ -287,26 +236,22 @@ addBinaryOps: (binaryOps: Record<string, {
 }>) => void
 ```
 
-Adds a binary operator to the `Djel` instance. A binary operator is one that
-considers the values on both its `left` and `right`, such as `"+"` or `"=="`, in order
-to calculate a result. The `priority` determines the operator's position in the
-order of operations. The provided function will be called with two arguments:
-a `left` value and a `right` value.
+在 spel 实例中新增二元操作符。二元运算符是一种同时考虑其 `left` 值和 `right` 值以计算结果的运算符，比如 `+`、`==`。
+`priority` 决定了操作符的优先级。
 
-The `priority` of existing operators (please refer to `src/grammar.ts`).
+内置的操作符优先级如下 (参考源码 `src/grammar.ts`).
 
-| Priority |        Symbols         | Operators                 |
-|:--------:|:----------------------:|---------------------------|
-|    10    |      &#124;&#124;      | Logic OR                  |
-|    20    |          `&&`          | Logic AND                 |
-|    30    |       `==`  `!=`       | Equality                  |
-|    40    | `<=` `<` `>=` `>` `in` | Comparison                |
-|    50    |        `+` `-`         | Add, Concat, Subtract     |
-|    60    |    `*` `/` `//` `%`    | Multiply, Divide, Modulus |
-|    70    |          `^`           | Power of                  |
-|    80    |         &#124;         | Transform                 |
-|    90    |      `!` `+` `-`       | Unary                     |
-|   100    |        `[]` `.`        | Member access             |
+| 优先级 |           符号           | 操作符        |
+|:---:|:----------------------:|------------|
+| 10  |      &#124;&#124;      | 逻辑或        |
+| 20  |          `&&`          | 逻辑与        |
+| 30  |       `==`  `!=`       | 相等         |
+| 40  | `<=` `<` `>=` `>` `in` | 比较         |
+| 50  |        `+` `-`         | 加、减、拼接     |
+| 60  |    `*` `/` `//` `%`    | 乘、除、整除、取余数 |
+| 70  |          `^`           | 指数         |
+| 90  |      `!` `+` `-`       | 一元操作符      |
+| 100 |     `[]` `.` `?.`      | 成员访问       |
 
 #### addUnaryOps
 
@@ -317,19 +262,8 @@ addUnaryOps: (unaryOps: Record<string, {
 }>) => void
 ```
 
-Adds a unary operator to the `Djel` instance. A unary operator is one that
-considers only the value on its `right`, such as `"!"`, in order to calculate a
-result. The provided function will be called with one argument: the value to
-the operator's `right`.
-
-#### addTransforms
-
-```typescript
-addTransforms: (transforms: Record<string, Function>) => void
-```
-
-Adds a transform function to this `Djel` instance. See the **Transform**
-section above for information on the structure of a transform function.
+在 spel 实例中新增一元操作符。一元运算符是一种只考虑其 `right` 值以计算结果的运算符，比如 `+`、`-`、`!`。
+`priority` 决定了操作符的优先级。
 
 #### removeOp
 
@@ -337,18 +271,4 @@ section above for information on the structure of a transform function.
 removeOp: (operator: string) => void
 ```
 
-Removes a binary or unary operator from the `Djel` instance.
-For example, `"^"` can be passed to eliminate the "power of" operator.
-
-#### removeTransform
-
-```typescript
-removeTransform: (transformName: string) => void
-```
-
-Removes a transform function from the `Djel` instance.
-
-## License
-
-`Djel` is licensed under the MIT license. Please see `LICENSE.txt` for full
-details.
+移除操作符。

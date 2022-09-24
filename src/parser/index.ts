@@ -1,9 +1,8 @@
 import type {
   AstNode,
-  BinaryExpressionNode,
-  UnaryExpressionNode,
-  IndexExpressionNode,
-  LambdaNode,
+  BinaryNode,
+  UnaryNode,
+  MemberNode,
   Token,
   TokenType,
   StateType,
@@ -12,7 +11,7 @@ import type {
 import { states } from './states';
 
 export class Parser {
-  _grammar: Omit<Grammar, 'transforms'>;
+  _grammar: Grammar;
   _exprStr: string;
   _stopMap: Partial<Record<TokenType, StateType>>;
 
@@ -22,10 +21,9 @@ export class Parser {
   _cursor?: AstNode;
   _subParser?: Parser;
   _parentStop?: boolean;
-  _lambda?: boolean;
 
   constructor(
-    grammar: Omit<Grammar, 'transforms'>,
+    grammar: Grammar,
     prefix?: string,
     stopMap?: Record<string, StateType>,
   ) {
@@ -44,10 +42,10 @@ export class Parser {
     this._token = token;
     this._exprStr += token.raw;
     if (state.subHandler) {
-      if (!this._subParser) this._startSubExpression(startExpr);
+      if (!this._subParser) this._startSubExp(startExpr);
       const stopState = this._subParser!.addToken(token);
       if (stopState) {
-        this._endSubExpression(state.subHandler);
+        this._endSubExp(state.subHandler);
         if (this._parentStop) return stopState;
         this._state = stopState;
       }
@@ -71,12 +69,9 @@ export class Parser {
       throw new Error(`Unexpected end of expression: ${this._exprStr}`);
     }
     if (this._subParser) {
-      this._endSubExpression(states[this._state].subHandler!);
+      this._endSubExp(states[this._state].subHandler!);
     }
     this._state = 'complete';
-    if (this._lambda) {
-      Object.defineProperty(this._tree, '_lambda', { value: true, writable: true });
-    }
     return this._tree!;
   }
 
@@ -84,7 +79,7 @@ export class Parser {
     if (!this._cursor) {
       this._tree = node;
     } else {
-      (this._cursor as BinaryExpressionNode | UnaryExpressionNode | IndexExpressionNode).right = node;
+      (this._cursor as BinaryNode | UnaryNode | MemberNode).right = node;
       this._setParent(node, this._cursor);
     }
     this._cursor = node;
@@ -99,7 +94,7 @@ export class Parser {
     this._placeAtCursor(node);
   }
 
-  _startSubExpression(exprStr: string) {
+  _startSubExp(exprStr: string) {
     let endStates = states[this._state].endStates;
     if (!endStates) {
       this._parentStop = true;
@@ -108,9 +103,8 @@ export class Parser {
     this._subParser = new Parser(this._grammar, exprStr, endStates);
   }
 
-  _endSubExpression(subHandler: (this: Parser, ast: AstNode) => void) {
+  _endSubExp(subHandler: (this: Parser, ast: AstNode) => void) {
     const ast = this._subParser!.complete();
-    if (ast && ast._lambda) this._lambda = true;
     subHandler.call(this, ast);
     this._subParser = undefined;
   }
@@ -126,17 +120,13 @@ export class Parser {
   }
 
   _getPriority(ast: AstNode) {
-    if (ast.type === 'BinaryExpression') {
+    if (ast.type === 'Binary') {
       return this._grammar.binaryOps[ast.operator].priority;
     }
-    if (ast.type === 'UnaryExpression') {
+    if (ast.type === 'Unary') {
       return this._grammar.unaryOps[ast.operator].priority;
     }
     return 0;
-  }
-
-  _maybeLambda(ast: AstNode) {
-    return ast._lambda ? { type: 'Lambda', expr: ast } as LambdaNode : ast;
   }
 
   _raiseUnexpected(condition: any): asserts condition {

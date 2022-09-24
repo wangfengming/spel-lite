@@ -1,88 +1,49 @@
 import type { Parser } from './index';
 import type {
   AstNode,
-  LiteralNode,
-  UnaryExpressionNode,
-  BinaryExpressionNode,
-  ArrayLiteralNode,
-  InlineCollectionNode,
-  ConditionalExpressionNode,
+  UnaryNode,
+  BinaryNode,
+  CollectionNode,
+  ConditionalNode,
   FunctionCallNode,
   Token,
-  LiteralToken,
-  IdentifierToken,
-  UnaryOpToken,
-  BinaryOpToken,
 } from '../types';
-import { FUNCTION_CALL_PRIORITY, INDEX_PRIORITY, PIPE_PRIORITY } from '../grammar';
+import { FUNCTION_CALL_PRIORITY, INDEX_PRIORITY } from '../grammar';
 
 export const handlers = {
   literal(this: Parser, token: Token) {
-    this._placeAtCursor({ type: 'Literal', value: (token as LiteralToken).value });
+    this._placeAtCursor({ type: 'Literal', value: token.literal! });
   },
   identifier(this: Parser, token: Token) {
-    const identifier = (token as IdentifierToken).value;
-    let node: AstNode = { type: 'Identifier', value: identifier };
-    if (identifier.match(/@(\d?)/)) {
-      this._lambda = true;
-    } else if (this._cursor && this._cursor.type === 'BinaryExpression' && this._cursor.operator === '.') {
-      node = { type: 'Literal', value: identifier } as LiteralNode;
-    }
-    this._placeAtCursor(node);
+    const nodeType = this._cursor && this._cursor.type === 'Binary' && this._cursor.operator === '.'
+      ? 'Literal'
+      : 'Identifier';
+    this._placeAtCursor({ type: nodeType, value: token.value });
   },
   unaryOp(this: Parser, token: Token) {
-    this._placeAtCursor({
-      type: 'UnaryExpression',
-      operator: (token as UnaryOpToken).value,
-    } as UnaryExpressionNode);
+    this._placeAtCursor({ type: 'Unary', operator: token.value } as UnaryNode);
   },
   binaryOp(this: Parser, token: Token) {
-    const binaryOp = this._grammar.binaryOps[(token as BinaryOpToken).value];
+    const binaryOp = this._grammar.binaryOps[token.value];
     this._priority(binaryOp.priority, binaryOp.rtl);
-    this._placeBeforeCursor({
-      type: 'BinaryExpression',
-      operator: token.value,
-      left: this._cursor,
-    } as BinaryExpressionNode);
-  },
-  arrayStart(this: Parser) {
-    this._placeAtCursor({ type: 'ArrayLiteral', value: [] });
+    this._placeBeforeCursor({ type: 'Binary', operator: token.value, left: this._cursor } as BinaryNode);
   },
   collectionStart(this: Parser) {
     this._placeAtCursor({ type: 'Collection', cType: 'List', entries: [] });
   },
   ternaryStart(this: Parser) {
-    this._tree = {
-      type: 'ConditionalExpression',
-      test: this._tree!,
-    } as ConditionalExpressionNode;
+    this._tree = { type: 'Conditional', test: this._tree! } as ConditionalNode;
     this._cursor = this._tree;
-  },
-  transform(this: Parser, token: Token) {
-    this._priority(PIPE_PRIORITY);
-    const name = (token as IdentifierToken).value;
-    this._placeBeforeCursor({
-      type: 'FunctionCall',
-      name: name === '(' ? undefined : name,
-      args: [this._cursor!],
-    });
   },
   functionCall(this: Parser) {
     this._priority(FUNCTION_CALL_PRIORITY);
-    this._placeBeforeCursor({
-      type: 'FunctionCall',
-      expr: this._cursor,
-      args: [],
-    });
+    this._placeBeforeCursor({ type: 'FunctionCall', func: this._cursor!, args: [] });
   },
 };
 
 export const subHandlers = {
-  arrayVal(this: Parser, ast?: AstNode) {
-    if (ast) (this._cursor as ArrayLiteralNode).value.push(ast);
-  },
   collectionVal(this: Parser, ast?: AstNode) {
-    const collectionNode = this._cursor as InlineCollectionNode;
+    const collectionNode = this._cursor as CollectionNode;
     const token = this._token!;
     if (!ast) {
       this._raiseUnexpected(!collectionNode.entries.length);
@@ -114,28 +75,19 @@ export const subHandlers = {
     }
   },
   ternaryMid(this: Parser, ast: AstNode) {
-    (this._cursor as ConditionalExpressionNode).consequent = ast;
+    (this._cursor as ConditionalNode).consequent = ast;
   },
   ternaryEnd(this: Parser, ast: AstNode) {
-    (this._cursor as ConditionalExpressionNode).alternate = ast;
-  },
-  exprTransform(this: Parser, ast: AstNode) {
-    this._lambda = false;
-    (this._cursor as FunctionCallNode).expr = this._maybeLambda(ast);
+    (this._cursor as ConditionalNode).alternate = ast;
   },
   argVal(this: Parser, ast: AstNode) {
-    this._lambda = false;
-    (this._cursor as FunctionCallNode).args.push(this._maybeLambda(ast));
+    (this._cursor as FunctionCallNode).args.push(ast);
   },
-  subExpression(this: Parser, ast: AstNode) {
+  subExp(this: Parser, ast: AstNode) {
     this._placeAtCursor(ast);
   },
-  index(this: Parser, ast: AstNode) {
+  member(this: Parser, ast: AstNode) {
     this._priority(INDEX_PRIORITY);
-    this._placeBeforeCursor({
-      type: 'IndexExpression',
-      left: this._cursor!,
-      right: ast,
-    });
+    this._placeBeforeCursor({ type: 'Member', left: this._cursor!, right: ast });
   },
 };

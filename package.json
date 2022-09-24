@@ -1,7 +1,7 @@
 {
-  "name": "djexl-js",
-  "version": "1.0.3",
-  "description": "Dynamic javascript Expression Language: Powerful context-based expression parser and evaluator.",
+  "name": "spel-lite",
+  "version": "1.0.0",
+  "description": "简单的表达式解析",
   "main": "lib/index.js",
   "module": "dist/bundle.es.js",
   "types": "lib/index.d.ts",
@@ -11,7 +11,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/wangfengming/djel"
+    "url": "https://github.com/wangfengming/spel-lite"
   },
   "files": [
     "src",
@@ -23,18 +23,18 @@
     "expression",
     "evaluator",
     "parser",
-    "jsep"
+    "spel"
   ],
   "authors": [
-    "Tom Shawver <tom@frosteddesign.com>",
-    "wangfengming <1409161814@qq.com>"
+    "wangfengming <1409161814@qq.com>",
+    "Tom Shawver <tom@frosteddesign.com>"
   ],
   "author": "wangfengming <1409161814@qq.com>",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/wangfengming/djel/issues"
+    "url": "https://github.com/wangfengming/spel-lite/issues"
   },
-  "homepage": "https://github.com/wangfengming/djel",
+  "homepage": "https://github.com/wangfengming/spel-lite",
   "devDependencies": {
     "@babel/cli": "^7.18.9",
     "@babel/core": "^7.18.9",

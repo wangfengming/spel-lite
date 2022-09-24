@@ -1,10 +1,10 @@
 import type { Grammar, Token } from './types';
 
-export function Tokenizer(grammar: Omit<Grammar, 'transforms'>) {
+export function Tokenizer(grammar: Grammar) {
   let _grammar = grammar;
   let _regexp: RegExp | undefined;
 
-  function getElements(str: string) {
+  const tokenize = (str: string) => {
     if (!_regexp) {
       const tokenNames = Object.keys(_grammar.symbols)
         .concat(Object.keys(_grammar.binaryOps))
@@ -12,33 +12,11 @@ export function Tokenizer(grammar: Omit<Grammar, 'transforms'>) {
       _regexp = createRegexp(tokenNames);
     }
     const elements = str.split(_regexp).filter((i) => i);
-    return elements;
-  }
-
-  function getTokens(elements: string[]) {
-    const tokens: Token[] = [];
-
-    elements.forEach((element) => {
-      if (/^\s*$/.test(element)) { // is whitespace
-        if (tokens.length) tokens[tokens.length - 1].raw += element;
-      } else if (element.startsWith('#')) { // is comment
-        return;
-      } else {
-        const token = createToken(element, _grammar, isPreferUnaryOp(tokens));
-        tokens.push(token);
-      }
-    });
-
-    return tokens;
-  }
-
-  const tokenize = (str: string) => {
-    const elements = getElements(str);
-    const tokens = getTokens(elements);
+    const tokens = getTokens(elements, _grammar);
     return tokens;
   };
 
-  const updateGrammar = (newGrammar: Omit<Grammar, 'transforms'>) => {
+  const updateGrammar = (newGrammar: Grammar) => {
     _grammar = newGrammar;
     _regexp = undefined;
   };
@@ -46,31 +24,38 @@ export function Tokenizer(grammar: Omit<Grammar, 'transforms'>) {
   return {
     tokenize,
     updateGrammar,
-    getElements,
-    getTokens,
   };
 }
 
-const ID_REGEX = /^[a-zA-Z_$][a-zA-Z\d_$]*$|^@\d?$/;
+function getTokens(elements: string[], grammar: Grammar) {
+  const tokens: Token[] = [];
 
-function createToken(element: string, grammar: Omit<Grammar, 'transforms'>, preferUnaryOp: boolean) {
-  const token: Token = {
-    type: 'literal',
-    value: element,
-    raw: element,
-  };
+  elements.forEach((element) => {
+    if (/^\s*$/.test(element)) { // is whitespace
+      if (tokens.length) tokens[tokens.length - 1].raw += element;
+    } else {
+      const token = createToken(element, grammar, isPreferUnaryOp(tokens));
+      tokens.push(token);
+    }
+  });
+
+  return tokens;
+}
+
+function createToken(element: string, grammar: Grammar, preferUnaryOp: boolean) {
+  const token: Token = { type: 'literal', value: element, raw: element };
 
   if (element[0] == '"' || element[0] == '\'') {
-    token.value = unquote(element);
+    token.literal = unquote(element);
   } else if (element.match(/^-?(?:(\d*\.\d+)|\d+)$/)) {
-    token.value = parseFloat(element);
+    token.literal = parseFloat(element);
   } else if (element === 'true' || element === 'false') {
-    token.value = element === 'true';
+    token.literal = element === 'true';
   } else if (grammar.symbols[element]) {
     token.type = grammar.symbols[element].type;
   } else if (grammar.binaryOps[element] || grammar.unaryOps[element]) {
     token.type = preferUnaryOp && grammar.unaryOps[element] ? 'unaryOp' : 'binaryOp';
-  } else if (element.match(ID_REGEX)) {
+  } else if (element.match(/^[a-zA-Z_$][a-zA-Z\d_$]*$/)) {
     token.type = 'identifier';
   } else {
     throw new Error(`Invalid expression token: ${element}`);
@@ -83,13 +68,14 @@ function isPreferUnaryOp(tokens: Token[]) {
   if (!tokens.length) return true;
   const lastTokenType = tokens[tokens.length - 1].type;
   return [
-    'binaryOp',
-    'unaryOp',
-    'openParen',
     'openBracket',
-    'question',
+    'openCurly',
+    'openParen',
     'colon',
     'comma',
+    'question',
+    'binaryOp',
+    'unaryOp',
   ].some((type) => type === lastTokenType);
 }
 
@@ -111,12 +97,10 @@ function createRegexp(tokenNames: string[]) {
     // Booleans
     /\btrue\b/.source,
     /\bfalse\b/.source,
-    // comments
-    /#.*\n?/.source,
   ];
   const postOpRegexElems = [
     // Identifiers
-    /[a-zA-Z_$][a-zA-Z\d_$]*|@\d?/.source,
+    /[a-zA-Z_$][a-zA-Z\d_$]*/.source,
     // Numerics (without negative symbol)
     /\d*\.\d+|\d+/.source,
   ];
@@ -134,6 +118,6 @@ function createRegexp(tokenNames: string[]) {
 
 function escapeRegExp(str: string) {
   let result = str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  if (result.match(ID_REGEX)) result = '\\b' + result + '\\b';
+  if (result.match(/^[a-zA-Z_$][a-zA-Z\d_$]*$/)) result = '\\b' + result + '\\b';
   return result;
 }

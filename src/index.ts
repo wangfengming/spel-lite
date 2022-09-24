@@ -37,13 +37,6 @@ export default function SpelLite() {
     tokenizer.updateGrammar(grammar);
   };
 
-  const addTransforms = (transforms: Record<string, Function>) => {
-    grammar = {
-      ...grammar,
-      transforms: { ...grammar.transforms, ...transforms },
-    };
-  };
-
   const removeOp = (operator: string) => {
     if (grammar.binaryOps[operator] || grammar.unaryOps[operator]) {
       grammar = {
@@ -57,23 +50,11 @@ export default function SpelLite() {
     }
   };
 
-  const removeTransform = (transformName: string) => {
-    if (grammar.transforms[transformName]) {
-      grammar = {
-        ...grammar,
-        transforms: { ...grammar.transforms },
-      };
-      delete grammar.transforms[transformName];
-    }
-  };
-
   return {
     compile,
     evaluate,
     addBinaryOps,
     addUnaryOps,
-    addTransforms,
     removeOp,
-    removeTransform,
   };
 }

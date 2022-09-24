@@ -7,42 +7,18 @@ export const states: Record<StateType, State> = {
       literal: { toState: 'expectBinOp', handler: handlers.literal },
       identifier: { toState: 'expectBinOp', handler: handlers.identifier },
       unaryOp: { handler: handlers.unaryOp },
-      openParen: { toState: 'subExpression' },
+      openParen: { toState: 'subExp' },
       openCurly: { toState: 'collectionVal', handler: handlers.collectionStart },
-      openBracket: { toState: 'arrayVal', handler: handlers.arrayStart },
     },
   },
   expectBinOp: {
     tokenTypes: {
       binaryOp: { toState: 'expectOperand', handler: handlers.binaryOp },
-      openBracket: { toState: 'index' },
-      pipe: { toState: 'expectTransform' },
+      openBracket: { toState: 'member' },
       question: { toState: 'ternaryMid', handler: handlers.ternaryStart },
       openParen: { toState: 'argVal', handler: handlers.functionCall },
     },
     completable: true,
-  },
-  expectTransform: {
-    tokenTypes: {
-      identifier: { toState: 'postTransform', handler: handlers.transform },
-      openParen: { toState: 'exprTransform', handler: handlers.transform },
-    },
-  },
-  postTransform: {
-    tokenTypes: {
-      openParen: { toState: 'argVal' },
-      binaryOp: { toState: 'expectOperand', handler: handlers.binaryOp },
-      openBracket: { toState: 'index' },
-      pipe: { toState: 'expectTransform' },
-      question: { toState: 'ternaryMid', handler: handlers.ternaryStart },
-    },
-    completable: true,
-  },
-  exprTransform: {
-    subHandler: subHandlers.exprTransform,
-    endStates: {
-      closeParen: 'postTransform',
-    },
   },
   argVal: {
     subHandler: subHandlers.argVal,
@@ -51,14 +27,14 @@ export const states: Record<StateType, State> = {
       closeParen: 'expectBinOp',
     },
   },
-  index: {
-    subHandler: subHandlers.index,
+  member: {
+    subHandler: subHandlers.member,
     endStates: {
       closeBracket: 'expectBinOp',
     },
   },
-  subExpression: {
-    subHandler: subHandlers.subExpression,
+  subExp: {
+    subHandler: subHandlers.subExp,
     endStates: {
       closeParen: 'expectBinOp',
     },
@@ -69,13 +45,6 @@ export const states: Record<StateType, State> = {
       colon: 'collectionVal',
       comma: 'collectionVal',
       closeCurly: 'expectBinOp',
-    },
-  },
-  arrayVal: {
-    subHandler: subHandlers.arrayVal,
-    endStates: {
-      comma: 'arrayVal',
-      closeBracket: 'expectBinOp',
     },
   },
   ternaryMid: {

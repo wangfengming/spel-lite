@@ -11,12 +11,10 @@ import type { Grammar } from './types';
  * 50 + - (add sub)
  * 60 * / // % (mul div rem)
  * 70 ^ (pow)
- * 80 | (pipe)
  * 90 ! + - (unary)
  * 100 [] . () (member access/function call)
  */
 
-export const PIPE_PRIORITY = 80;
 export const INDEX_PRIORITY = 100;
 export const FUNCTION_CALL_PRIORITY = 100;
 
@@ -24,7 +22,6 @@ export const getGrammar = (): Grammar => ({
   symbols: {
     '[': { type: 'openBracket' },
     ']': { type: 'closeBracket' },
-    '|': { type: 'pipe' },
     '{': { type: 'openCurly' },
     '}': { type: 'closeCurly' },
     ':': { type: 'colon' },
@@ -43,8 +40,8 @@ export const getGrammar = (): Grammar => ({
       },
     },
     /**
-     * spel 的 Safe Navigation Operator。需要注意这和 js 的 ?. 不同。
-     * a?.b.c 如果 a 为 null，在 js 上返回 null，但是在 spel 上抛出 NullPointerException
+     * spel 的 Safe Navigation Operator。需要注意这和 js 的可选链不同。
+     * a?.b.c 如果 a 为 null，在 js 上返回 undefined，但是在 spel 上抛出 NullPointerException
      * 需要写成 a?.b?.c。
      * 同时 spel 不支持 ?.() ?.[] 这两个语法。
      */
@@ -87,11 +84,11 @@ export const getGrammar = (): Grammar => ({
     },
     '==': {
       priority: 30,
-      fn: (left, right) => left === right,
+      fn: (left, right) => (left === right || (left == null && right == null)),
     },
     '!=': {
       priority: 30,
-      fn: (left, right) => left !== right,
+      fn: (left, right) => (left !== right) && !(left == null && right == null),
     },
     '>': {
       priority: 40,
@@ -146,5 +143,4 @@ export const getGrammar = (): Grammar => ({
       fn: (right) => +right || 0,
     },
   },
-  transforms: {},
 });

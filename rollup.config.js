@@ -13,7 +13,7 @@ export default {
     {
       file: 'dist/bundle.umd.min.js',
       format: 'umd',
-      name: 'Djel',
+      name: 'SpelLite',
       plugins: [terser()],
     },
     {
