@@ -145,16 +145,21 @@ describe('Evaluator', () => {
     const e = Evaluator(grammar, context);
     expect(e.evaluate(toTree('foo["ba" + "z"].bar'))).to.equal(context.foo.baz.bar);
   });
-  it('should allow simple index on undefined objects', () => {
+  it('should allow safe index on undefined objects', () => {
     const context = { foo: {} };
     const e = Evaluator(grammar, context);
-    return expect(e.evaluate(toTree('foo.bar["baz"].tok'))).to.equal(undefined);
+    return expect(e.evaluate(toTree('foo?.bar?.baz?.tok'))).to.equal(undefined);
+  });
+  it('should throw if index on undefined objects', () => {
+    const context = { foo: {} };
+    const e = Evaluator(grammar, context);
+    return expect(() => e.evaluate(toTree('foo.bar["baz"].tok'))).to.throw();
   });
   it('should allow index on string literal', () => {
     const e = Evaluator(grammar);
     return expect(e.evaluate(toTree('"abc"[0]'))).to.equal('a');
   });
-  it('should throw when transform does not exist', () => {
+  it('should throw if transform does not exist', () => {
     const e = Evaluator(grammar);
     return expect(() => e.evaluate(toTree('"hello"|world'))).to.throw();
   });
@@ -197,6 +202,10 @@ describe('Evaluator', () => {
   it('should allow access to literal properties', () => {
     const e = Evaluator(grammar);
     expect(e.evaluate(toTree('"foo".length'))).to.equal(3);
+  });
+  it('should allow get inline list size', () => {
+    const e = Evaluator(grammar);
+    expect(e.evaluate(toTree('{1,2,3}.length'))).to.equal(3);
   });
   it('should evaluate array literals', () => {
     const e = Evaluator(grammar);

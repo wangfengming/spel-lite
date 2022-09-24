@@ -37,6 +37,20 @@ export const getGrammar = (): Grammar => ({
     '.': {
       priority: 100,
       delay: true,
+      fn: (left, right) => {
+        if (left == null) throw new Error('NullPointerException');
+        return left[right()];
+      },
+    },
+    /**
+     * spel 的 Safe Navigation Operator。需要注意这和 js 的 ?. 不同。
+     * a?.b.c 如果 a 为 null，在 js 上返回 null，但是在 spel 上抛出 NullPointerException
+     * 需要写成 a?.b?.c。
+     * 同时 spel 不支持 ?.() ?.[] 这两个语法。
+     */
+    '?.': {
+      priority: 100,
+      delay: true,
       fn: (left, right) => left != null ? left[right()] : undefined,
     },
     '+': {
