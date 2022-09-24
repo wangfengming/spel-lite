@@ -14,7 +14,7 @@ import type {
   UnaryOpToken,
   BinaryOpToken,
 } from '../types';
-import { INDEX_PRIORITY, PIPE_PRIORITY } from '../grammar';
+import { FUNCTION_CALL_PRIORITY, INDEX_PRIORITY, PIPE_PRIORITY } from '../grammar';
 
 export const handlers = {
   literal(this: Parser, token: Token) {
@@ -71,6 +71,14 @@ export const handlers = {
       type: 'FunctionCall',
       name: name === '(' ? undefined : name,
       args: [this._cursor!],
+    });
+  },
+  functionCall(this: Parser) {
+    this._priority(FUNCTION_CALL_PRIORITY);
+    this._placeBeforeCursor({
+      type: 'FunctionCall',
+      expr: this._cursor,
+      args: [],
     });
   },
 };
