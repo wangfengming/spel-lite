@@ -17,10 +17,10 @@ export class Parser {
   _stopMap: Partial<Record<TokenType, StateType>>;
 
   _state: StateType;
+  _token?: Token;
   _tree?: AstNode;
   _cursor?: AstNode;
   _subParser?: Parser;
-  _curObjKey?: AstNode;
   _parentStop?: boolean;
   _lambda?: boolean;
 
@@ -41,12 +41,13 @@ export class Parser {
     }
     const state = states[this._state];
     const startExpr = this._exprStr;
+    this._token = token;
     this._exprStr += token.raw;
     if (state.subHandler) {
       if (!this._subParser) this._startSubExpression(startExpr);
       const stopState = this._subParser!.addToken(token);
       if (stopState) {
-        this._endSubExpression();
+        this._endSubExpression(state.subHandler);
         if (this._parentStop) return stopState;
         this._state = stopState;
       }
@@ -57,9 +58,7 @@ export class Parser {
     } else if (this._stopMap[token.type]) {
       return this._stopMap[token.type];
     } else {
-      throw new Error(
-        `Token ${token.raw} unexpected in expression: ${this._exprStr}`,
-      );
+      this._raiseUnexpected(false);
     }
   }
 
@@ -71,7 +70,9 @@ export class Parser {
     if (this._cursor && !states[this._state].completable) {
       throw new Error(`Unexpected end of expression: ${this._exprStr}`);
     }
-    if (this._subParser) this._endSubExpression();
+    if (this._subParser) {
+      this._endSubExpression(states[this._state].subHandler!);
+    }
     this._state = 'complete';
     if (this._lambda) {
       Object.defineProperty(this._tree, '_lambda', { value: true, writable: true });
@@ -107,10 +108,10 @@ export class Parser {
     this._subParser = new Parser(this._grammar, exprStr, endStates);
   }
 
-  _endSubExpression() {
+  _endSubExpression(subHandler: (this: Parser, ast: AstNode) => void) {
     const ast = this._subParser!.complete();
     if (ast && ast._lambda) this._lambda = true;
-    states[this._state].subHandler!.call(this, ast);
+    subHandler.call(this, ast);
     this._subParser = undefined;
   }
 
@@ -136,5 +137,13 @@ export class Parser {
 
   _maybeLambda(ast: AstNode) {
     return ast._lambda ? { type: 'Lambda', expr: ast } as LambdaNode : ast;
+  }
+
+  _raiseUnexpected(condition: any): asserts condition {
+    if (!condition) {
+      throw new Error(
+        `Token ${this._token!.raw} unexpected in expression: ${this._exprStr}`,
+      );
+    }
   }
 }

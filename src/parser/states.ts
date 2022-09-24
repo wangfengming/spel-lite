@@ -8,7 +8,7 @@ export const states: Record<StateType, State> = {
       identifier: { toState: 'expectBinOp', handler: handlers.identifier },
       unaryOp: { handler: handlers.unaryOp },
       openParen: { toState: 'subExpression' },
-      openCurly: { toState: 'expectObjKey', handler: handlers.objStart },
+      openCurly: { toState: 'collectionVal', handler: handlers.collectionStart },
       openBracket: { toState: 'arrayVal', handler: handlers.arrayStart },
     },
   },
@@ -21,18 +21,6 @@ export const states: Record<StateType, State> = {
       openParen: { toState: 'argVal', handler: handlers.functionCall },
     },
     completable: true,
-  },
-  expectObjKey: {
-    tokenTypes: {
-      identifier: { toState: 'expectKeyValSep', handler: handlers.objKey },
-      openBracket: { toState: 'objKey' },
-      closeCurly: { toState: 'expectBinOp' },
-    },
-  },
-  expectKeyValSep: {
-    tokenTypes: {
-      colon: { toState: 'objVal' },
-    },
   },
   expectTransform: {
     tokenTypes: {
@@ -75,16 +63,11 @@ export const states: Record<StateType, State> = {
       closeParen: 'expectBinOp',
     },
   },
-  objKey: {
-    subHandler: subHandlers.objKey,
+  collectionVal: {
+    subHandler: subHandlers.collectionVal,
     endStates: {
-      closeBracket: 'expectKeyValSep',
-    },
-  },
-  objVal: {
-    subHandler: subHandlers.objVal,
-    endStates: {
-      comma: 'expectObjKey',
+      colon: 'collectionVal',
+      comma: 'collectionVal',
       closeCurly: 'expectBinOp',
     },
   },

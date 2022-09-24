@@ -6,7 +6,7 @@ import type {
   BinaryExpressionNode,
   IndexExpressionNode,
   ArrayLiteralNode,
-  ObjectLiteralNode,
+  InlineCollectionNode,
   ConditionalExpressionNode,
   FunctionCallNode,
   LambdaNode,
@@ -36,10 +36,13 @@ export function Evaluator(grammar: Grammar, context?: any) {
       return left[key];
     },
     ArrayLiteral: (ast: ArrayLiteralNode) => ast.value.map((item) => evaluate(item)),
-    ObjectLiteral: (ast: ObjectLiteralNode) => {
+    Collection: (ast: InlineCollectionNode) => {
+      if (ast.cType === 'List') {
+        return ast.entries.map((item) => evaluate(item.value));
+      }
       const result: any = {};
       ast.entries.forEach((entry) => {
-        result[evaluate(entry.key)] = evaluate(entry.value);
+        result[entry.key!] = evaluate(entry.value);
       });
       return result;
     },

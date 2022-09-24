@@ -100,7 +100,7 @@ export type AstNode =
   | BinaryExpressionNode
   | IndexExpressionNode
   | ArrayLiteralNode
-  | ObjectLiteralNode
+  | InlineCollectionNode
   | ConditionalExpressionNode
   | FunctionCallNode
   | LambdaNode;
@@ -117,7 +117,7 @@ export type AstNodeType =
   | 'BinaryExpression'
   | 'UnaryExpression'
   | 'IndexExpression'
-  | 'ObjectLiteral'
+  | 'Collection'
   | 'ArrayLiteral'
   | 'ConditionalExpression'
   | 'FunctionCall'
@@ -152,9 +152,11 @@ export interface IndexExpressionNode extends AstNodeBase {
   right: AstNode;
 }
 
-export interface ObjectLiteralNode extends AstNodeBase {
-  type: 'ObjectLiteral';
-  entries: { key: AstNode; value: AstNode }[];
+export interface InlineCollectionNode extends AstNodeBase {
+  type: 'Collection';
+  cType: 'Map' | 'List';
+  empty?: boolean;
+  entries: { key?: string; value: AstNode }[];
 }
 
 export interface ArrayLiteralNode extends AstNodeBase {
@@ -184,16 +186,13 @@ export interface LambdaNode extends AstNodeBase {
 export type StateType =
   | 'expectOperand'
   | 'expectBinOp'
-  | 'expectObjKey'
-  | 'expectKeyValSep'
   | 'index'
   | 'expectTransform'
   | 'postTransform'
   | 'exprTransform'
   | 'subExpression'
   | 'argVal'
-  | 'objKey'
-  | 'objVal'
+  | 'collectionVal'
   | 'arrayVal'
   | 'ternaryMid'
   | 'ternaryEnd'

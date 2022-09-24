@@ -5,7 +5,7 @@ import type {
   UnaryExpressionNode,
   BinaryExpressionNode,
   ArrayLiteralNode,
-  ObjectLiteralNode,
+  InlineCollectionNode,
   ConditionalExpressionNode,
   FunctionCallNode,
   Token,
@@ -48,14 +48,8 @@ export const handlers = {
   arrayStart(this: Parser) {
     this._placeAtCursor({ type: 'ArrayLiteral', value: [] });
   },
-  objStart(this: Parser) {
-    this._placeAtCursor({ type: 'ObjectLiteral', entries: [] });
-  },
-  objKey(this: Parser, token: Token) {
-    this._curObjKey = {
-      type: 'Literal',
-      value: (token as IdentifierToken).value,
-    };
+  collectionStart(this: Parser) {
+    this._placeAtCursor({ type: 'Collection', cType: 'List', entries: [] });
   },
   ternaryStart(this: Parser) {
     this._tree = {
@@ -87,14 +81,37 @@ export const subHandlers = {
   arrayVal(this: Parser, ast?: AstNode) {
     if (ast) (this._cursor as ArrayLiteralNode).value.push(ast);
   },
-  objKey(this: Parser, ast: AstNode) {
-    this._curObjKey = ast;
-  },
-  objVal(this: Parser, ast: AstNode) {
-    (this._cursor as ObjectLiteralNode).entries.push({
-      key: this._curObjKey!,
-      value: ast,
-    });
+  collectionVal(this: Parser, ast?: AstNode) {
+    const collectionNode = this._cursor as InlineCollectionNode;
+    const token = this._token!;
+    if (!ast) {
+      this._raiseUnexpected(!collectionNode.entries.length);
+      if (token.type === 'colon') collectionNode.cType = 'Map';
+      collectionNode.empty = true;
+      return;
+    } else if (collectionNode.empty) {
+      throw new Error(
+        `Empty inline list/map has unexpected value: ${this._exprStr}`,
+      );
+    }
+    if (token.type === 'colon') {
+      if (collectionNode.cType === 'List') {
+        this._raiseUnexpected(!collectionNode.entries.length);
+        collectionNode.cType = 'Map';
+      }
+      if (ast.type !== 'Literal' && ast.type !== 'Identifier') {
+        throw new Error(
+          `Inline map key should be Literal or Identifier: ${this._exprStr}`,
+        );
+      }
+      collectionNode.entries.push({ key: `${ast.value}`, value: undefined! });
+    } else if (collectionNode.cType === 'List') {
+      collectionNode.entries.push({ value: ast });
+    } else {
+      const entry = collectionNode.entries[collectionNode.entries.length - 1];
+      this._raiseUnexpected(!entry.value);
+      entry.value = ast;
+    }
   },
   ternaryMid(this: Parser, ast: AstNode) {
     (this._cursor as ConditionalExpressionNode).consequent = ast;

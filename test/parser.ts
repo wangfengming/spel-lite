@@ -143,17 +143,18 @@ describe('Parser', () => {
       right: { type: 'Literal', value: 3 },
     });
   });
-  it('should handle object literals', () => {
+  it('should handle inline map', () => {
     parser.addTokens(tokenizer.tokenize('{foo: "bar", tek: 1+2}'));
     expect(parser.complete()).to.deep.equal({
-      type: 'ObjectLiteral',
+      type: 'Collection',
+      cType: 'Map',
       entries: [
         {
-          key: { type: 'Literal', value: 'foo' },
+          key: 'foo',
           value: { type: 'Literal', value: 'bar' },
         },
         {
-          key: { type: 'Literal', value: 'tek' },
+          key: 'tek',
           value: {
             type: 'BinaryExpression',
             operator: '+',
@@ -164,18 +165,20 @@ describe('Parser', () => {
       ],
     });
   });
-  it('should handle nested object literals', () => {
+  it('should handle nested inline map', () => {
     parser.addTokens(tokenizer.tokenize('{foo: {bar: "tek"}}'));
     expect(parser.complete()).to.deep.equal({
-      type: 'ObjectLiteral',
+      type: 'Collection',
+      cType: 'Map',
       entries: [
         {
-          key: { type: 'Literal', value: 'foo' },
+          key: 'foo',
           value: {
-            type: 'ObjectLiteral',
+            type: 'Collection',
+            cType: 'Map',
             entries: [
               {
-                key: { type: 'Literal', value: 'bar' },
+                key: 'bar',
                 value: { type: 'Literal', value: 'tek' },
               },
             ],
@@ -184,28 +187,22 @@ describe('Parser', () => {
       ],
     });
   });
-  it('should handle empty object literals', () => {
+  it('should handle empty inline list', () => {
     parser.addTokens(tokenizer.tokenize('{}'));
     expect(parser.complete()).to.deep.equal({
-      type: 'ObjectLiteral',
+      type: 'Collection',
+      cType: 'List',
+      empty: true,
       entries: [],
     });
   });
-  it('should handle object with expression key', () => {
-    parser.addTokens(tokenizer.tokenize('{["a"+1]:1}'));
+  it('should handle empty inline map', () => {
+    parser.addTokens(tokenizer.tokenize('{:}'));
     expect(parser.complete()).to.deep.equal({
-      type: 'ObjectLiteral',
-      entries: [
-        {
-          key: {
-            type: 'BinaryExpression',
-            operator: '+',
-            left: { type: 'Literal', value: 'a' },
-            right: { type: 'Literal', value: 1 },
-          },
-          value: { type: 'Literal', value: 1 },
-        },
-      ],
+      type: 'Collection',
+      cType: 'Map',
+      empty: true,
+      entries: [],
     });
   });
   it('should handle array literals', () => {
@@ -321,10 +318,11 @@ describe('Parser', () => {
           right: { type: 'Literal', value: 'baz' },
         },
         {
-          type: 'ObjectLiteral',
+          type: 'Collection',
+          cType: 'Map',
           entries: [
             {
-              key: { type: 'Literal', value: 'bar' },
+              key: 'bar',
               value: { type: 'Literal', value: 'tek' },
             },
           ],
@@ -463,10 +461,11 @@ describe('Parser', () => {
         type: 'BinaryExpression',
         operator: '.',
         left: {
-          type: 'ObjectLiteral',
+          type: 'Collection',
+          cType: 'Map',
           entries: [
             {
-              key: { type: 'Literal', value: 'foo' },
+              key: 'foo',
               value: { type: 'Literal', value: 'bar' },
             },
           ],
@@ -547,10 +546,11 @@ describe('Parser', () => {
       type: 'ConditionalExpression',
       test: { type: 'Identifier', value: 'foo' },
       consequent: {
-        type: 'ObjectLiteral',
+        type: 'Collection',
+        cType: 'Map',
         entries: [
           {
-            key: { type: 'Literal', value: 'bar' },
+            key: 'bar',
             value: { type: 'Literal', value: 'tek' },
           },
         ],
@@ -588,5 +588,29 @@ describe('Parser', () => {
   it('should throw if token is not complete', () => {
     parser.addTokens(tokenizer.tokenize('a.b == c.d +'));
     expect(() => parser.complete()).to.throw();
+  });
+  it('should throw if add empty value on inline list', () => {
+    expect(() => parser.addTokens(tokenizer.tokenize('{1,}'))).to.throw();
+  });
+  it('should throw if add empty value on inline map', () => {
+    expect(() => parser.addTokens(tokenizer.tokenize('{a:1,}'))).to.throw();
+  });
+  it('should throw if add value on empty inline list', () => {
+    expect(() => parser.addTokens(tokenizer.tokenize('{,1}'))).to.throw();
+  });
+  it('should throw if add key on empty inline map', () => {
+    expect(() => parser.addTokens(tokenizer.tokenize('{:,a}'))).to.throw();
+  });
+  it('should throw if add value on empty inline map', () => {
+    expect(() => parser.addTokens(tokenizer.tokenize('{:1}'))).to.throw();
+  });
+  it('should throw if mix inline list and map', () => {
+    expect(() => parser.addTokens(tokenizer.tokenize('{1,x:1}'))).to.throw();
+  });
+  it('should throw if mix inline map and list', () => {
+    expect(() => parser.addTokens(tokenizer.tokenize('{x:1,2}'))).to.throw();
+  });
+  it('should throw if use expressions in inline map key', () => {
+    expect(() => parser.addTokens(tokenizer.tokenize('{1+1:1}'))).to.throw();
   });
 });

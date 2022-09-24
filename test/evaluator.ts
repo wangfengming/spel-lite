@@ -166,13 +166,13 @@ describe('Evaluator', () => {
     const e = Evaluator(grammar);
     expect(e.evaluate(toTree('{foo: {bar: "tek"}}'))).to.deep.equal({ foo: { bar: 'tek' } });
   });
-  it('should evaluate an empty object literal', () => {
+  it('should evaluate an empty inline list', () => {
     const e = Evaluator(grammar);
-    expect(e.evaluate(toTree('{}'))).to.deep.equal({});
+    expect(e.evaluate(toTree('{}'))).to.deep.equal([]);
   });
-  it('should evaluate an object with expression key', () => {
+  it('should evaluate an empty inline map', () => {
     const e = Evaluator(grammar);
-    expect(e.evaluate(toTree('{["a"+1]:1}'))).to.deep.equal({ a1: 1 });
+    expect(e.evaluate(toTree('{:}'))).to.deep.equal({});
   });
   it('should evaluate a transform with multiple args', () => {
     const concat = (val: string, a1: string, a2: string, a3: string) => {
@@ -181,6 +181,14 @@ describe('Evaluator', () => {
     const e = Evaluator({ ...grammar, transforms: { ...grammar.transforms, concat } });
     expect(e.evaluate(toTree('"foo"|concat("baz", "bar", "tek")')))
       .to.equal('foo: bazbartek');
+  });
+  it('should evaluate inline list', () => {
+    const e = Evaluator(grammar);
+    expect(e.evaluate(toTree('{"foo", 1+2}'))).to.deep.equal(['foo', 3]);
+  });
+  it('should evaluate inline map', () => {
+    const e = Evaluator(grammar);
+    expect(e.evaluate(toTree('{"foo": 1+2, bar: 4+5}'))).to.deep.equal({ foo: 3, bar: 9 });
   });
   it('should evaluate dot notation for object literals', () => {
     const e = Evaluator(grammar);
