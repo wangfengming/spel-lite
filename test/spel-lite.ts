@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import SpelLite from '../src';
+import SpelLite, { mapToEntries } from '../src';
 
 describe('SpelLite', () => {
   let spel: ReturnType<typeof SpelLite>;
@@ -15,6 +15,9 @@ describe('SpelLite', () => {
   });
   it('should pass context', () => {
     expect(spel.evaluate('foo', { foo: 'bar' })).to.equal('bar');
+  });
+  it('should pass variables', () => {
+    expect(spel.evaluate('#foo', { foo: 'bar' }, { foo: 'baz' })).to.equal('baz');
   });
   it('should allow binaryOps to be defined', () => {
     spel.addBinaryOps({
@@ -50,6 +53,16 @@ describe('SpelLite', () => {
     });
     expect(spel.evaluate('~5.7 + 5')).to.equal(10);
   });
+  it('should allow collectionOps to be defined', () => {
+    spel.addCollectionOps({
+      '.^index[': {
+        list: (collection, by) => collection.findIndex(by),
+        map: (collection, by) => mapToEntries(collection).findIndex(by),
+      },
+    });
+    expect(spel.evaluate('foo.^index[#this>1]', { foo: [1, 2, 3] })).to.equal(1);
+    expect(spel.evaluate('foo.^index[value>1]', { foo: { x: 1, y: 2, z: 3 } })).to.equal(1);
+  });
   it('should allow binaryOps to be removed', () => {
     spel.removeOp('+');
     expect(() => spel.evaluate('1+2')).to.throw();
@@ -58,68 +71,13 @@ describe('SpelLite', () => {
     spel.removeOp('!');
     expect(() => spel.evaluate('!true')).to.throw();
   });
+  it('should allow collectionOps to be removed', () => {
+    spel.removeOp('.?[');
+    expect(() => spel.evaluate('x.?[#this>1]', { x: [1, 2, 3] })).to.throw();
+  });
   it('should allow compile result to be reused', () => {
     const expr = spel.compile('{x: y, y: x}');
     expect(expr.evaluate({ x: 1, y: 2 })).to.deep.equal({ x: 2, y: 1 });
     expect(expr.evaluate({ x: 3, y: 4 })).to.deep.equal({ x: 4, y: 3 });
-  });
-  it('should handle priority correctly', () => {
-    expect(spel.evaluate('3 + 4 * 5')).to.equal(23);
-    expect(spel.evaluate('(3 + 4) * 5')).to.equal(35);
-    expect(spel.evaluate('4 * 3 ^ 2')).to.equal(36);
-    expect(spel.evaluate('4 / 3 / 2')).to.equal(4 / 3 / 2);
-  });
-  it('should index array', () => {
-    expect(spel.evaluate('a[0]', { a: [1, 2, 3] })).to.equal(1);
-    expect(spel.evaluate('a[-1]', { a: [1, 2, 3] })).to.equal(3);
-    expect(spel.evaluate('a[1+1]', { a: [1, 2, 3] })).to.equal(3);
-  });
-  it('should access member', () => {
-    expect(spel.evaluate('a.x', { a: { x: 1 } })).to.equal(1);
-    expect(spel.evaluate('a["x"]', { a: { x: 1 } })).to.equal(1);
-  });
-
-  describe('Grammars', () => {
-    it('+', () => {
-      expect(spel.evaluate('+1')).to.equal(1);
-      expect(spel.evaluate('2+1')).to.equal(2 + 1);
-      expect(spel.evaluate('+x.y', { x: { y: '1' } })).to.equal(1);
-      expect(spel.evaluate('{1,2}+{3,4}')).to.deep.equal([1, 2, 3, 4]);
-    });
-    it('-', () => {
-      expect(spel.evaluate('-1')).to.equal(-1);
-      expect(spel.evaluate('2-1')).to.equal(2 - 1);
-      expect(spel.evaluate('-x.y', { x: { y: 1 } })).to.equal(-1);
-    });
-    it('%', () => {
-      expect(spel.evaluate('4%3')).to.equal(4 % 3);
-    });
-    it('^', () => {
-      expect(spel.evaluate('4^3')).to.equal(Math.pow(4, 3));
-    });
-    it('==', () => {
-      expect(spel.evaluate('4==4')).to.equal(true);
-      expect(spel.evaluate('4=="4"')).to.equal(false);
-      expect(spel.evaluate('a==b', { a: null, b: undefined })).to.equal(true);
-    });
-    it('!=', () => {
-      expect(spel.evaluate('4!=3')).to.equal(true);
-      expect(spel.evaluate('4!="4"')).to.equal(true);
-      expect(spel.evaluate('a!=b', { a: null, b: undefined })).to.equal(false);
-    });
-    it('<', () => {
-      expect(spel.evaluate('4<3')).to.equal(false);
-    });
-    it('in', () => {
-      expect(spel.evaluate('4 in "1234"')).to.equal(true);
-      expect(spel.evaluate('4 in {1,2,3,4}')).to.equal(true);
-      expect(spel.evaluate('4 in {x:4}')).to.equal(false);
-    });
-    it('!', () => {
-      expect(spel.evaluate('!3')).to.equal(false);
-    });
-    it('||', () => {
-      expect(spel.evaluate('true||false')).to.equal(true);
-    });
   });
 });

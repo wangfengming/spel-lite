@@ -8,7 +8,8 @@ export function Tokenizer(grammar: Grammar) {
     if (!_regexp) {
       const tokenNames = Object.keys(_grammar.symbols)
         .concat(Object.keys(_grammar.binaryOps))
-        .concat(Object.keys(_grammar.unaryOps));
+        .concat(Object.keys(_grammar.unaryOps))
+        .concat(Object.keys(_grammar.collectionOps));
       _regexp = createRegexp(tokenNames);
     }
     const elements = str.split(_regexp).filter((i) => i);
@@ -55,8 +56,11 @@ function createToken(element: string, grammar: Grammar, preferUnaryOp: boolean) 
     token.type = grammar.symbols[element].type;
   } else if (grammar.binaryOps[element] || grammar.unaryOps[element]) {
     token.type = preferUnaryOp && grammar.unaryOps[element] ? 'unaryOp' : 'binaryOp';
-  } else if (element.match(/^[a-zA-Z_$][a-zA-Z\d_$]*$/)) {
+  } else if (grammar.collectionOps[element]) {
+    token.type = 'collectionOp';
+  } else if (element.match(/^#?[a-zA-Z_$][a-zA-Z\d_$]*$/)) {
     token.type = 'identifier';
+    if (element.startsWith('#')) token.variable = element.substring(1);
   } else {
     throw new Error(`Invalid expression token: ${element}`);
   }
@@ -100,7 +104,7 @@ function createRegexp(tokenNames: string[]) {
   ];
   const postOpRegexElems = [
     // Identifiers
-    /[a-zA-Z_$][a-zA-Z\d_$]*/.source,
+    /#?[a-zA-Z_$][a-zA-Z\d_$]*/.source,
     // Numerics (without negative symbol)
     /\d*\.\d+|\d+/.source,
   ];

@@ -1,6 +1,7 @@
 import type { Parser } from './index';
 import type {
   AstNode,
+  IdentifierNode,
   UnaryNode,
   BinaryNode,
   CollectionNode,
@@ -8,17 +9,24 @@ import type {
   FunctionCallNode,
   Token,
 } from '../types';
-import { FUNCTION_CALL_PRIORITY, INDEX_PRIORITY } from '../grammar';
+import { COLLECTION_OP_PRIORITY, FUNCTION_CALL_PRIORITY, MEMBER_PRIORITY } from '../grammar';
 
 export const handlers = {
   literal(this: Parser, token: Token) {
     this._placeAtCursor({ type: 'Literal', value: token.literal! });
   },
   identifier(this: Parser, token: Token) {
-    const nodeType = this._cursor && this._cursor.type === 'Binary' && this._cursor.operator === '.'
-      ? 'Literal'
-      : 'Identifier';
-    this._placeAtCursor({ type: nodeType, value: token.value });
+    const cursor = this._cursor;
+    if (cursor && cursor.type === 'Binary' && (cursor.operator === '.' || cursor.operator === '?.')) {
+      this._placeAtCursor({ type: 'Literal', value: token.value });
+    } else {
+      const node: IdentifierNode = { type: 'Identifier', value: token.value };
+      if (token.variable) {
+        node.hash = true;
+        node.value = token.variable;
+      }
+      this._placeAtCursor(node);
+    }
   },
   unaryOp(this: Parser, token: Token) {
     this._placeAtCursor({ type: 'Unary', operator: token.value } as UnaryNode);
@@ -27,6 +35,9 @@ export const handlers = {
     const binaryOp = this._grammar.binaryOps[token.value];
     this._priority(binaryOp.priority, binaryOp.rtl);
     this._placeBeforeCursor({ type: 'Binary', operator: token.value, left: this._cursor } as BinaryNode);
+  },
+  collectionOp(this: Parser, token: Token) {
+    this._collectionOp = token.value;
   },
   collectionStart(this: Parser) {
     this._placeAtCursor({ type: 'Collection', cType: 'List', entries: [] });
@@ -87,7 +98,16 @@ export const subHandlers = {
     this._placeAtCursor(ast);
   },
   member(this: Parser, ast: AstNode) {
-    this._priority(INDEX_PRIORITY);
+    this._priority(MEMBER_PRIORITY);
     this._placeBeforeCursor({ type: 'Member', left: this._cursor!, right: ast });
+  },
+  collectionOp(this: Parser, ast: AstNode) {
+    this._priority(COLLECTION_OP_PRIORITY);
+    this._placeBeforeCursor({
+      type: 'CollectionOp',
+      operator: this._collectionOp!,
+      left: this._cursor!,
+      right: ast,
+    });
   },
 };

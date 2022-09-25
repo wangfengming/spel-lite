@@ -6,15 +6,25 @@ import type {
   BinaryNode,
   MemberNode,
   CollectionNode,
+  CollectionOpNode,
   ConditionalNode,
   FunctionCallNode,
   Grammar,
 } from './types';
 
-export function Evaluator(grammar: Grammar, context?: any) {
+export function Evaluator(grammar: Grammar, context?: any, variables?: any, rootContext = context) {
   const handlers = {
     Literal: (ast: LiteralNode) => ast.value,
-    Identifier: (ast: IdentifierNode) => context != null ? context[ast.value] : undefined,
+    Identifier: (ast: IdentifierNode) => {
+      if (ast.hash) {
+        if (ast.value === 'root') return rootContext;
+        if (ast.value === 'this') return context;
+        // #variableName 从 variables 取值
+        return variables != null ? variables[ast.value] : undefined;
+      }
+      // 非 #variableName 从 context 取值
+      return context != null ? context[ast.value] : undefined;
+    },
     Unary: (ast: UnaryNode) => {
       return grammar.unaryOps[ast.operator].fn(evaluate(ast.right));
     },
@@ -23,6 +33,17 @@ export function Evaluator(grammar: Grammar, context?: any) {
       return binaryOp.delay
         ? binaryOp.fn(evaluate(ast.left), () => evaluate(ast.right))
         : binaryOp.fn(evaluate(ast.left), evaluate(ast.right));
+    },
+    CollectionOp: (ast: CollectionOpNode) => {
+      const collection = evaluate(ast.left);
+      if (!collection) return;
+      const collectionOp = grammar.collectionOps[ast.operator];
+      const fn = Array.isArray(collection) ? collectionOp.list : collectionOp.map;
+      return fn(collection, (newContext) => {
+        // 生成新的变量上下文。newContext 是数组的每一项，或者 map 的 entry。
+        const evaluator = Evaluator(grammar, newContext, variables, rootContext);
+        return evaluator.evaluate(ast.right);
+      });
     },
     Member: (ast: MemberNode) => {
       const left = evaluate(ast.left);

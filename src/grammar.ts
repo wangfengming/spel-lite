@@ -1,4 +1,5 @@
 import type { Grammar } from './types';
+import { entriesToMap, findLast, mapToEntries } from './utils';
 
 /**
  * priority:
@@ -12,10 +13,11 @@ import type { Grammar } from './types';
  * 60 * / // % (mul div rem)
  * 70 ^ (pow)
  * 90 ! + - (unary)
- * 100 [] . () (member access/function call)
+ * 100 [] . () .?[] .![] (member access/function call/collection op)
  */
 
-export const INDEX_PRIORITY = 100;
+export const MEMBER_PRIORITY = 100;
+export const COLLECTION_OP_PRIORITY = 100;
 export const FUNCTION_CALL_PRIORITY = 100;
 
 export const getGrammar = (): Grammar => ({
@@ -141,6 +143,24 @@ export const getGrammar = (): Grammar => ({
     '+': {
       priority: 90,
       fn: (right) => +right || 0,
+    },
+  },
+  collectionOps: {
+    '.?[': {
+      list: (collection, by) => collection.filter(by),
+      map: (collection, by) => entriesToMap(mapToEntries(collection).filter(by)),
+    },
+    '.^[': {
+      list: (collection, by) => collection.find(by),
+      map: (collection, by) => entriesToMap(mapToEntries(collection).find(by)),
+    },
+    '.$[': {
+      list: (collection, by) => findLast(collection, by),
+      map: (collection, by) => entriesToMap(findLast(mapToEntries(collection), by)),
+    },
+    '.![': {
+      list: (collection, by) => collection.map(by),
+      map: (collection, by) => mapToEntries(collection).map(by),
     },
   },
 });

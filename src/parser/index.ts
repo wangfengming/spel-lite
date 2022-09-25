@@ -21,6 +21,7 @@ export class Parser {
   _cursor?: AstNode;
   _subParser?: Parser;
   _parentStop?: boolean;
+  _collectionOp?: string;
 
   constructor(
     grammar: Grammar,
@@ -126,6 +127,7 @@ export class Parser {
     if (ast.type === 'Unary') {
       return this._grammar.unaryOps[ast.operator].priority;
     }
+    /* istanbul ignore next */
     return 0;
   }
 

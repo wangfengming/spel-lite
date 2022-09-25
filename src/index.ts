@@ -1,8 +1,9 @@
-import type { BinaryOpGrammar, DelayBinaryOpGrammar, UnaryOpGrammar } from './types';
+import type { BinaryOpGrammar, CollectionOpGrammar, DelayBinaryOpGrammar, UnaryOpGrammar } from './types';
 import { getGrammar } from './grammar';
 import { Tokenizer } from './tokenizer';
 import { Parser } from './parser';
 import { Evaluator } from './evaluator';
+import { assign } from './utils';
 
 export type { BinaryOpGrammar, DelayBinaryOpGrammar, UnaryOpGrammar } from './types';
 
@@ -16,36 +17,37 @@ export default function SpelLite() {
     const parser = new Parser(_grammar);
     parser.addTokens(tokens);
     const ast = parser.complete();
-    const evaluate = (context?: any): T => {
-      const evaluator = Evaluator(_grammar, context);
+    const evaluate = (context?: any, variables?: any): T => {
+      const evaluator = Evaluator(_grammar, context, variables, context);
       return evaluator.evaluate(ast);
     };
     return { ast, evaluate };
   };
 
-  const evaluate = <T = any>(exp: string, context?: any) => {
-    return compile<T>(exp).evaluate(context);
+  const evaluate = <T = any>(exp: string, context?: any, variables?: any) => {
+    return compile<T>(exp).evaluate(context, variables);
   };
 
   const addBinaryOps = (binaryOps: Record<string, BinaryOpGrammar | DelayBinaryOpGrammar>) => {
-    grammar = { ...grammar, binaryOps: { ...grammar.binaryOps, ...binaryOps } };
+    assign(grammar.binaryOps, binaryOps);
     tokenizer.updateGrammar(grammar);
   };
 
   const addUnaryOps = (unaryOps: Record<string, UnaryOpGrammar>) => {
-    grammar = { ...grammar, unaryOps: { ...grammar.unaryOps, ...unaryOps } };
+    assign(grammar.unaryOps, unaryOps);
+    tokenizer.updateGrammar(grammar);
+  };
+
+  const addCollectionOps = (collectionOps: Record<string, CollectionOpGrammar>) => {
+    assign(grammar.collectionOps, collectionOps);
     tokenizer.updateGrammar(grammar);
   };
 
   const removeOp = (operator: string) => {
-    if (grammar.binaryOps[operator] || grammar.unaryOps[operator]) {
-      grammar = {
-        ...grammar,
-        unaryOps: { ...grammar.unaryOps },
-        binaryOps: { ...grammar.binaryOps },
-      };
+    if (grammar.binaryOps[operator] || grammar.unaryOps[operator] || grammar.collectionOps[operator]) {
       delete grammar.unaryOps[operator];
       delete grammar.binaryOps[operator];
+      delete grammar.collectionOps[operator];
       tokenizer.updateGrammar(grammar);
     }
   };
@@ -56,5 +58,8 @@ export default function SpelLite() {
     addBinaryOps,
     addUnaryOps,
     removeOp,
+    addCollectionOps,
   };
 }
+
+export { mapToEntries, entriesToMap } from './utils';

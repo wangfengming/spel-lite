@@ -15,6 +15,7 @@ export const states: Record<StateType, State> = {
     tokenTypes: {
       binaryOp: { toState: 'expectOperand', handler: handlers.binaryOp },
       openBracket: { toState: 'member' },
+      collectionOp: { toState: 'collectionOp', handler: handlers.collectionOp },
       question: { toState: 'ternaryMid', handler: handlers.ternaryStart },
       openParen: { toState: 'argVal', handler: handlers.functionCall },
     },
@@ -29,6 +30,12 @@ export const states: Record<StateType, State> = {
   },
   member: {
     subHandler: subHandlers.member,
+    endStates: {
+      closeBracket: 'expectBinOp',
+    },
+  },
+  collectionOp: {
+    subHandler: subHandlers.collectionOp,
     endStates: {
       closeBracket: 'expectBinOp',
     },

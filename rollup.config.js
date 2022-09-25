@@ -9,12 +9,14 @@ export default {
       file: 'dist/bundle.umd.js',
       format: 'umd',
       name: 'SpelLite',
+      exports: 'named',
     },
     {
       file: 'dist/bundle.umd.min.js',
       format: 'umd',
       name: 'SpelLite',
       plugins: [terser()],
+      exports: 'named',
     },
     {
       file: 'dist/bundle.es.js',
