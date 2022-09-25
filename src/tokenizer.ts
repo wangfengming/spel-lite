@@ -80,6 +80,7 @@ function isPreferUnaryOp(tokens: Token[]) {
     'question',
     'binaryOp',
     'unaryOp',
+    'collectionOp',
   ].some((type) => type === lastTokenType);
 }
 

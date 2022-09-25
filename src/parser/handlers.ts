@@ -85,14 +85,14 @@ export const subHandlers = {
       entry.value = ast;
     }
   },
-  ternaryMid(this: Parser, ast: AstNode) {
+  ternaryMid(this: Parser, ast?: AstNode) {
     (this._cursor as ConditionalNode).consequent = ast;
   },
   ternaryEnd(this: Parser, ast: AstNode) {
     (this._cursor as ConditionalNode).alternate = ast;
   },
-  argVal(this: Parser, ast: AstNode) {
-    (this._cursor as FunctionCallNode).args.push(ast);
+  argVal(this: Parser, ast?: AstNode) {
+    if (ast) (this._cursor as FunctionCallNode).args.push(ast);
   },
   subExp(this: Parser, ast: AstNode) {
     this._placeAtCursor(ast);

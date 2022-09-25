@@ -254,6 +254,10 @@ spel.evaluate('repeat("a", 10)', context);
 ### Spel
 
 ```javascript
+import Spel from 'spel-lite'
+// or
+// const Spel = require('spel-lite').default;
+
 const spel = Spel()
 ```
 

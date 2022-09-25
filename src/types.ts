@@ -145,7 +145,7 @@ export interface CollectionNode extends AstNodeBase {
 export interface ConditionalNode extends AstNodeBase {
   type: 'Conditional';
   test: AstNode;
-  consequent: AstNode;
+  consequent?: AstNode;
   alternate: AstNode;
 }
 

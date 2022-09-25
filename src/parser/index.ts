@@ -9,6 +9,7 @@ import type {
   Grammar,
 } from '../types';
 import { states } from './states';
+import { CollectionOpNode } from '../types';
 
 export class Parser {
   _grammar: Grammar;
@@ -80,7 +81,7 @@ export class Parser {
     if (!this._cursor) {
       this._tree = node;
     } else {
-      (this._cursor as BinaryNode | UnaryNode | MemberNode).right = node;
+      (this._cursor as BinaryNode | UnaryNode | CollectionOpNode | MemberNode).right = node;
       this._setParent(node, this._cursor);
     }
     this._cursor = node;
